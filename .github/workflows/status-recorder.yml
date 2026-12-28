@@ -1,0 +1,25 @@
+name: Record status
+on:
+  schedule:
+    - cron: '*/30 * * * *'
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency: status-recorder
+jobs:
+  record:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: node record.mjs
+        env:
+          SELLAUTH_API_KEY: ${{ secrets.SELLAUTH_API_KEY }}
+          SELLAUTH_SHOP_ID: ${{ secrets.SELLAUTH_SHOP_ID }}
+      - name: Save history
+        run: |
+          git add status-history.json
+          git diff --cached --quiet && exit 0
+          git config user.name status-bot
+          git config user.email status-bot@users.noreply.github.com
+          git commit -m "Update status history"
+          git push
